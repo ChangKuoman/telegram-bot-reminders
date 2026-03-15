@@ -1,0 +1,61 @@
+import requests
+import json
+import os
+import tempfile
+from datetime import datetime
+from google import genai
+from huggingface_hub import InferenceClient
+from dotenv import load_dotenv
+
+load_dotenv()
+
+HF_TOKEN = os.getenv("HF_TOKEN")
+GEMINI_TOKEN = os.getenv("GEMINI_KEY")
+GEMINI_CLIENT = genai.Client(api_key=GEMINI_TOKEN)
+GEMINI_MODEL = "gemma-3-27b-it"
+
+
+# STT using hugging face inference api - model: openai/whisper-large-v3
+def query_stt(audio_url):
+    audio_resp = requests.get(audio_url, timeout=60)
+    audio_resp.raise_for_status()
+
+    tmp_path = None
+    try:
+        with tempfile.NamedTemporaryFile(delete=False, suffix=".ogg") as tmp_file:
+            tmp_file.write(audio_resp.content)
+            tmp_path = tmp_file.name
+
+        audio_data = tmp_path
+
+        client = InferenceClient(
+            provider="hf-inference",
+            api_key=HF_TOKEN,
+        )
+
+        output = client.automatic_speech_recognition(audio_data, model="openai/whisper-large-v3")
+        if isinstance(output, dict):
+            return output.get("text", "")
+        return getattr(output, "text", "")
+    finally:
+        if tmp_path and os.path.exists(tmp_path):
+            os.remove(tmp_path)
+
+
+# Get values using Gemini - model: gemma-3-27b-it
+def extract_entities_with_gemini(text):
+    prompt = f"""
+    Current Time: {datetime.now().strftime("%Y-%m-%d %H:%M")}
+    Input: "{text}"
+    Convert the input into a JSON object with keys:
+    "year", "month", "day", "hour", "minute", "task".
+    If a value is missing, infer it from 'Current Time'.
+    Only return the JSON.
+    """
+
+    response = GEMINI_CLIENT.models.generate_content(
+        model=GEMINI_MODEL, contents=prompt
+    )
+
+    clean_json = response.text.replace("```json", "").replace("```", "").strip()
+    return json.loads(clean_json)
