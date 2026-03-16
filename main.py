@@ -21,6 +21,18 @@ def send_msg(text):
     requests.post(URL + "sendMessage", data={'chat_id': MY_ID, 'text': text})
 
 
+def send_welcome_message():
+    text = (
+        "👋 Welcome to your reminder bot.\n\n"
+        "Send me a text or voice message with what you want to remember, and I will turn it into a scheduled reminder.\n\n"
+        "Examples:\n"
+        "- Remind me tomorrow at 9 to call mom 📞\n"
+        "- In 2 hours, check the oven 🍕\n"
+        "- On Friday at 18:30 go to the gym 💪"
+    )
+    send_msg(text)
+
+
 def send_confirmation(reminder_id, data, is_voice=False):
     source = "Voice" if is_voice else "Text"
     text = (
@@ -130,6 +142,10 @@ def main():
 
                     text = msg.get("text", "")
                     if text:
+                        if text.strip() == "/start":
+                            send_welcome_message()
+                            continue
+
                         try:
                             data = extract_entities_with_gemini(text)
                             data["task"] = beautify_task_with_gemini(data["task"])
