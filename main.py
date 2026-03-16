@@ -7,7 +7,7 @@ import os
 from uuid import uuid4
 from dotenv import load_dotenv
 from scripts.database import init_db, add_reminder, get_due_reminders, delete_reminder
-from scripts.ai import query_stt, extract_entities_with_gemini
+from scripts.ai import query_stt, extract_entities_with_gemini, beautify_task_with_gemini
 
 load_dotenv()
 
@@ -132,6 +132,7 @@ def main():
                     if text:
                         try:
                             data = extract_entities_with_gemini(text)
+                            data["task"] = beautify_task_with_gemini(data["task"])
                             reminder_id = str(uuid4())
                             PENDING_REMINDERS[reminder_id] = data
                             send_confirmation(reminder_id, data, is_voice=False)
@@ -144,6 +145,7 @@ def main():
                             url = get_file_url(file_id)
                             transcript = query_stt(url)
                             data = extract_entities_with_gemini(transcript)
+                            data["task"] = beautify_task_with_gemini(data["task"])
                             reminder_id = str(uuid4())
                             PENDING_REMINDERS[reminder_id] = data
                             send_confirmation(reminder_id, data, is_voice=True)

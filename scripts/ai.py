@@ -59,3 +59,22 @@ def extract_entities_with_gemini(text):
 
     clean_json = response.text.replace("```json", "").replace("```", "").strip()
     return json.loads(clean_json)
+
+
+def beautify_task_with_gemini(task_text):
+    prompt = f"""
+    Rewrite this reminder task to look nicer while keeping the exact same meaning.
+    Task: "{task_text}"
+
+    Rules:
+    - Fix capitalization and punctuation when needed.
+    - Add 1-2 relevant emojis.
+    - Keep it short and natural.
+    - Return only the rewritten task text, no quotes or extra explanation.
+    """
+
+    response = GEMINI_CLIENT.models.generate_content(
+        model=GEMINI_MODEL, contents=prompt
+    )
+
+    return response.text.strip()
