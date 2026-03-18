@@ -5,6 +5,7 @@ import time
 import threading
 import os
 from uuid import uuid4
+from zoneinfo import ZoneInfo
 from dotenv import load_dotenv
 from scripts.database import init_db, add_reminder, get_due_reminders, delete_reminder
 from scripts.ai import query_stt, extract_entities_with_gemini, beautify_task_with_gemini
@@ -14,6 +15,7 @@ load_dotenv()
 TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN")
 MY_ID = int(os.getenv("TELEGRAM_MY_ID"))
 URL = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/"
+PT_TIMEZONE = ZoneInfo("America/Los_Angeles")
 PENDING_REMINDERS = {}
 
 # telegram actions
@@ -72,7 +74,7 @@ def get_file_url(file_id):
 # thread to check reminders
 def check_reminders():
     while True:
-        now = datetime.now()
+        now = datetime.now(PT_TIMEZONE)
         due = get_due_reminders(now)
 
         for r_id, task in due:

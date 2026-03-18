@@ -3,6 +3,7 @@ import json
 import os
 import tempfile
 from datetime import datetime
+from zoneinfo import ZoneInfo
 from google import genai
 from huggingface_hub import InferenceClient
 from dotenv import load_dotenv
@@ -13,6 +14,7 @@ HF_TOKEN = os.getenv("HF_TOKEN")
 GEMINI_TOKEN = os.getenv("GEMINI_KEY")
 GEMINI_CLIENT = genai.Client(api_key=GEMINI_TOKEN)
 GEMINI_MODEL = "gemma-3-27b-it"
+PT_TIMEZONE = ZoneInfo("America/Los_Angeles")
 
 
 # STT using hugging face inference api - model: openai/whisper-large-v3
@@ -44,12 +46,14 @@ def query_stt(audio_url):
 
 # Get values using Gemini - model: gemma-3-27b-it
 def extract_entities_with_gemini(text):
+    current_pt_time = datetime.now(PT_TIMEZONE)
     prompt = f"""
-    Current Time: {datetime.now().strftime("%Y-%m-%d %H:%M")}
+    Current Time (PT): {current_pt_time.strftime("%Y-%m-%d %H:%M")}
     Input: "{text}"
     Convert the input into a JSON object with keys:
     "year", "month", "day", "hour", "minute", "task".
-    If a value is missing, infer it from 'Current Time'.
+    Interpret all dates and times in Pacific Time (America/Los_Angeles).
+    If a value is missing, infer it from 'Current Time (PT)'.
     Only return the JSON.
     """
 
